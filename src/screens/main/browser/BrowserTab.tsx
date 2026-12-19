@@ -55,7 +55,10 @@ const PINNED = [
   {
     id: 'lootify',
     title: 'Lootify Market',
-    url: 'https://lootify.market/',
+    /* Tagged so the market can tell the people this app sends it apart from
+       everyone else. It is the only thing the link carries: no account, no
+       device, nothing the market could not already see from the visit. */
+    url: 'https://lootify.market/?utm_source=guard&utm_medium=app',
     icon: lootifyMarketIcon,
   },
 ] as const
@@ -79,6 +82,20 @@ function builtInIcon(address: string) {
   return host === 'lootify.market' || host.endsWith('.lootify.market')
     ? lootifyMarketIcon
     : null
+}
+
+/**
+ * Same page, ignoring the query. The pinned Lootify link carries a tag, so a
+ * plain `lootify.market` typed into the bar is still the pinned site.
+ */
+function samePage(a: string, b: string): boolean {
+  try {
+    const x = new URL(a)
+    const y = new URL(b)
+    return x.origin === y.origin && x.pathname === y.pathname
+  } catch {
+    return a === b
+  }
 }
 
 /** The site's own icon, else the app's for the sites it knows, else a letter. */
@@ -319,7 +336,9 @@ export default function BrowserTab({
   }
 
   const url = state?.url ? new URL(state.url) : null
-  const pinnedHere = PINNED.some((pinned) => pinned.url === state?.url)
+  const pinnedHere = PINNED.some((pinned) =>
+    samePage(pinned.url, state?.url ?? ''),
+  )
   const savedHere = bookmarks.find((saved) => saved.url === state?.url)
   const starTip = pinnedHere
     ? t.pinnedHere
